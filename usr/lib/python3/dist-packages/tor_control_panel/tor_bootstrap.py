@@ -52,6 +52,7 @@ class TorBootstrap(QThread):
                     'done': 'Connected to the Tor network!'}
 
     def connect_to_control_port(self):
+        ## TODO: Why imports down here?
         import stem
         import stem.control
         import stem.socket
@@ -72,7 +73,9 @@ class TorBootstrap(QThread):
             time.sleep(0.2)
 
         if not os.access(self.control_socket_path, os.R_OK):
+            ## TODO: Permission denied OR file does not exist. Maybe make a distinction?
             print(f"[ERROR] Cannot read control socket at {self.control_socket_path} - permission denied.")
+            ## TODO: bootstrap_phase should be human-readable.
             bootstrap_phase = 'socket_error'
             bootstrap_percent = 0
             self.signal.emit(bootstrap_phase, bootstrap_percent)
@@ -83,6 +86,7 @@ class TorBootstrap(QThread):
             tor_controller = stem.control.Controller.from_socket_file(self.control_socket_path)
         except stem.SocketError:
             print('Construct Tor Controller Failed: unable to establish a connection')
+            ## TODO: bootstrap_phase should be human-readable.
             bootstrap_phase = 'no_controller'
             bootstrap_percent = 0
             ## After emitting the `no_controller`,
@@ -108,6 +112,7 @@ class TorBootstrap(QThread):
             # TODO: can we let Tor generate a cookie to fix this situation?
             print('Tor allows for authentication by reading it a cookie file, \
             but we cannot read that file (probably due to permissions)')
+            ## TODO: bootstrap_phase should be human-readable.
             bootstrap_phase = 'cookie_authentication_failed'
             bootstrap_percent = 0
             self.signal.emit(bootstrap_phase, bootstrap_percent)
@@ -128,12 +133,15 @@ class TorBootstrap(QThread):
         because we really want Tor connect to the network'''
 
         if self.tor_controller == None:
+            ## TODO: Why not use print() here? Also, is aborting the entire
+            ## program the correct solution?
             sys.stdout.write('Controller connection failed.\n')
             sys.stdout.flush()
             sys.exit(1)
 
         if self.tor_controller.get_conf('DisableNetwork') == '1':
             self.tor_controller.set_conf('DisableNetwork', '0')
+            ## TODO: Why do we exit here? Also, another good place to use print().
             sys.stdout.write('Toggle DisableNetwork value to 0. Tor is now allowed to connect to the network.\n')
             sys.stdout.flush()
             sys.exit(1)
@@ -144,6 +152,7 @@ class TorBootstrap(QThread):
             bootstrap_status = self.tor_controller.get_info("status/bootstrap-phase")
 
             if bootstrap_status != self.previous_status:
+                ## TODO: Should we use an r-string for the regex here?
                 bootstrap_percent = int(re.match('.* PROGRESS=([0-9]+).*', bootstrap_status).group(1))
                 bootstrap_tag = re.search(r'TAG=(.*) +SUMMARY', bootstrap_status).group(1)
                 ''' Use TAG= keyword for bootstrap_phase, according to:
@@ -155,6 +164,7 @@ class TorBootstrap(QThread):
                     '''Use a static message to cover unknown bootstrap tag to avoid potential
                     misleading/harmful info shown.'''
                     bootstrap_phase = "Unknown Bootstrap TAG. This is harmless. Please run this program from command line to view console output and report this."
+                    ## TODO: More good places to use print().
                     sys.stdout.write('Unknown Bootstrap TAG. Full message is shown in the very next line:\n')
                     sys.stdout.flush()
                 sys.stdout.write('{0}\n'.format(bootstrap_status))

@@ -11,7 +11,7 @@ else:
     whonix=False
 
 ## TODO: code duplication
-## Should use same variable as in anon_connection_wizard.py.
+## Should use same variable as in torrc_gen.py.
 torrc_file_path = '/usr/local/etc/torrc.d/40_tor_control_panel.conf'
 acw_comm_file_path = '/run/anon-connection-wizard/tor.conf'
 
@@ -19,6 +19,8 @@ acw_comm_file_path = '/run/anon-connection-wizard/tor.conf'
 def tor_status():
     print("tor_status was called.")
 
+    ## TODO: Specify the encoding in check_output itself, that way we don't
+    ## have to do a separate decoding step
     output = subprocess.check_output('/usr/libexec/helper-scripts/tor_enabled_check')
     output = output.decode("UTF-8").strip()
 
@@ -29,6 +31,9 @@ def tor_status():
         print("tor_status status: tor_disabled")
         return "tor_disabled"
 
+## TODO: Make these part of proper docstrings rather than having them be no-op
+## strings floating in the code. (Alternatively, maybe some of this belongs in
+## comments?)
 '''Unlike tor_status() function which only shows the current state of the anon_connection_wizard.conf,
 set_enabled() and set_disabled() function will try to repair the missing torrc or DisableNetwork line.
 This makes sense because when we call set_enabled() or set_disabled() we really want Tor to work.
@@ -48,20 +53,25 @@ def set_enabled():
     content = ''
 
     if os.path.exists(torrc_file_path):
+        ## TODO: Specify encoding, catch exceptions.
         with open(torrc_file_path, 'r') as f:
             content = f.readlines()
 
     disable_network_found = False
     for line in content:
+        ## TODO: Can be fooled by comments.
         if 'DisableNetwork' in line:
             disable_network_found = True
             break
 
     if disable_network_found:
+        ## TODO: Specify encoding, catch exceptions, this is file open 2
         with open(torrc_file_path,'r') as f:
+            ## TODO: May corrupt comments.
             content = f.read().replace('DisableNetwork 1', 'DisableNetwork 0')
     else:
         if os.path.exists(torrc_file_path):
+            ## TODO: Specify encoding, catch exceptions, this is file open 3
             with open(torrc_file_path,'r') as f:
                 content = f.read() + '\n' + 'DisableNetwork 0' + '\n'
         else:
@@ -87,6 +97,11 @@ def set_enabled():
 
     return 'tor_enabled', tor_status_code
 
+## TODO: Make into a proper docstring.
+##
+## TODO: This function is basically the same as set_enabled above, but with
+## a different value for DisableNetwork set. It seems to suffer from the same
+## issues. Deduplicate and fix.
 '''set_disabled() is specified as follows:
 set_disabled() will:
 1. guarantee the existence of 40_tor_control_panel.conf
@@ -132,6 +147,7 @@ def write_to_temp_then_move(content):
     cat(acw_comm_file_path)
     print(f"content to write: '{content}'")
 
+    ## TODO: Exception handling, encoding
     with open(acw_comm_file_path, 'w') as comm_file:
         ## Using flock here prevents another anon-connection-wizard process
         ## from trying to write to the file until acw-write-torrc is finished
@@ -143,6 +159,10 @@ def write_to_temp_then_move(content):
     print("after 1:")
     cat(acw_comm_file_path)
 
+    ## TODO: pkexec support
+    ##
+    ## TODO: Rethink security concerns here. Is this really safe? If so,
+    ## document why in a comment.
     command = ['leaprun', 'acw-write-torrc']
     print("tor_status.py: executing:", ' '.join(command))
     subprocess.check_call(command)
@@ -156,6 +176,8 @@ def cat(filename):
     if not os.path.exists(filename):
         print(f"File did not exist: '{filename}'")
         return
+    ## TODO: Set an encoding explicitly. Also, consider using
+    ## Path.read_text(). Also, exception handling!
     with open(filename, 'r') as file:
         content = file.read()
         if not content:

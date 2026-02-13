@@ -19,7 +19,10 @@ def edit_etc_resolv_conf_add():
    try:
       command = ['leaprun', 'anon-dns-add']
       p = Popen(command, stdout=PIPE, stderr=PIPE)
+      ## TODO: And then we don't... do anything with stdout or stderr? Why
+      ## capture them at all?
       stdout, stderr = p.communicate()
+   ## TODO: Why BaseException instead of Exception?
    except BaseException:
       error_msg = "edit-etc-resolv-conf add unexpected error: " + str(sys.exc_info()[0])
       print(error_msg)
@@ -29,6 +32,7 @@ def edit_etc_resolv_conf_remove():
       ## Not implemented for non-Whonix.
       return
 
+   ## TODO: Same TODOs as for the _add method above.
    try:
       command = ['leaprun', 'anon-dns-remove']
       p = Popen(command, stdout=PIPE, stderr=PIPE)

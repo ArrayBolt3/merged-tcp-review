@@ -24,8 +24,6 @@ def signal_handler(sig, frame):
 class Common:
     translations_path = '/usr/share/anon-connection-wizard/translations.yaml'
 
-    dummy = ''
-
     torrc_file_path = torrc_gen.torrc_path()
     torrc_user_file_path = torrc_gen.user_path()
     acw_comm_file_path = '/run/anon-connection-wizard/tor.conf'
@@ -33,13 +31,21 @@ class Common:
     bridges_default_path = '/usr/share/anon-connection-wizard/bridges_default'
 
     default_bridges = ['obfs4',
-                                  'snowflake',
-                                  'meek']
+                       'snowflake',
+                       'meek']
 
     bridges = torrc_gen.bridges_type
 
-    custom_bridges_accept:bool = False
+    custom_bridges_accept: bool = False
 
+    ## TODO: Figure out how to get rid of use_custom_bridges.
+    ## bridge_type can (probably?) be used to ascertain whether bridges are
+    ## enabled at all, which means we are using either default or custom
+    ## bridges and thus only need a boolean. If that doesn't work for some
+    ## reason, we can remove use_default_bridges and use_custom_bridges and
+    ## replace them with a tri-state variable (default, custon, none)
+    ## This may be difficult as the dual-boolean model is used outside of
+    ## this file.
     use_default_bridges = False
     bridge_type = 'obfs4'
     use_custom_bridges = False
@@ -75,10 +81,10 @@ class Common:
     font_option.setWeight(65)
 
     wizard_steps = ['connection_main_page',
-                              'bridge_wizard_page',
-                              'proxy_wizard_page',
-                              'torrc_page',
-                              'tor_status_page']
+                    'bridge_wizard_page',
+                    'proxy_wizard_page',
+                    'torrc_page',
+                    'tor_status_page']
 
 
 class ConnectionMainPage(QWizardPage):
@@ -115,7 +121,7 @@ class ConnectionMainPage(QWizardPage):
 
         self.label_1.setWordWrap(True)
         self.label_1.setText('''
-<br>Before you connect to the Tor network, you need to provide information about this computer
+<br>Before you connect to the Tor network, you need to provide information about this computer's
 Internet connection.''')
 
 
@@ -149,7 +155,7 @@ See next page for more details.''')
 
     def nextId(self):
         if self.connect_option.isChecked():
-            # clear all setting
+            # clear all settings
             Common.disable_tor = False
             Common.use_default_bridges = False
             Common.use_custom_bridges = False
@@ -167,6 +173,8 @@ See next page for more details.''')
         return None
 
 
+## TODO: De-pluralize "Bridges" here, since the page is called
+## bridge_wizard_page.
 class BridgesWizardPage(QWizardPage):
     def __init__(self):
         super(BridgesWizardPage, self).__init__(None)
@@ -174,12 +182,14 @@ class BridgesWizardPage(QWizardPage):
         self.steps = Common.wizard_steps
         self.bridges = Common.bridges
 
+        ## TODO: This variable needs a better name.
         self.valid_custom_bridges = QMessageBox(QMessageBox.Warning, 'Warning',
-                                                    info.invalid_custom_bridges(), QMessageBox.Ok)
+                                                info.invalid_custom_bridges(), QMessageBox.Ok)
 
         self.title_frame = QFrame()
         self.title_layout = QGridLayout(self.title_frame)
         self.title_label = QLabel()
+        ## TODO: Why are we one-indexing the rows but zero-indexing the columns?
         self.title_layout.addWidget(self.title_label, 1, 0, Qt.AlignmentFlag.AlignCenter)
         self.title_frame.setMaximumHeight(100)
 
@@ -194,23 +204,27 @@ class BridgesWizardPage(QWizardPage):
 
         self.bridges_frame = QFrame()
         self.bridges_layout = QHBoxLayout(self.bridges_frame)
+        ## TODO: Setting the parents of these widgets is not necessary, the layout will take ownership of them.
         self.bridges_label = QLabel(self.bridges_frame)
         self.bridges_combo = QComboBox(self.bridges_frame)
         self.bridges_combo.setMaximumHeight(24)
         self.bridges_combo.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Minimum)
         self.bridges_layout.addWidget(self.bridges_label)
+        ## TODO: Are we sure this second argument gets interpreted as an alignment and not a stretch factor?
         self.bridges_layout.addWidget(self.bridges_combo, Qt.AlignmentFlag.AlignLeft)
 
         self.custom_frame = QFrame()
         self.custom_frame.setMinimumSize(425, 520)
         self.custom_layout = QGridLayout(self.custom_frame)
+        ## TODO: More unnecessary parenting of widgets.
         self.custom_label = QLabel(self.custom_frame)
         self.custom_label.setMinimumHeight(24)
         self.custom_bridges_help = QPushButton(self.custom_frame)
         self.custom_bridges_help.setMinimumSize(120, 24)
         self.h_spacer = QSpacerItem(40, 20, QSizePolicy.Minimum, QSizePolicy.Expanding)
-        self.custom_bridges = QtWidgets.QTextEdit(self.custom_frame)
+        self.custom_bridges = QTextEdit(self.custom_frame)
         self.custom_bridges.setMinimumSize(440, 480)
+        ## TODO: QGridLayout isn't supposed to take QSizePolicy arguments, how does this work?
         self.custom_layout.addWidget(self.custom_label, 1, 0, QSizePolicy.Minimum, QSizePolicy.Expanding)
         self.custom_layout.addWidget(self.custom_bridges_help, 1, 1, QSizePolicy.Minimum, QSizePolicy.Expanding,
                                      Qt.AlignmentFlag.AlignRight)
@@ -243,6 +257,7 @@ class BridgesWizardPage(QWizardPage):
         self.title_label.setText('Tor Bridges Configuration')
         self.title_label.setFont(font_title)
 
+        ## TODO: Why don't we call this function even when the box isn't checked? Do we risk ending up in an inconsistent state?
         if self.bridges_checkbox.isChecked():
             self.show_bridges_panel()
         self.bridges_checkbox.toggled.connect(self.show_bridges_panel)
@@ -290,21 +305,17 @@ class BridgesWizardPage(QWizardPage):
 
     def set_bridges_panel(self):
         if self.bridges_checkbox.isChecked():
-            Common.bridge_type = self. bridges_combo.currentText()
+            Common.bridge_type = self.bridges_combo.currentText()
             Common.use_custom_bridges = Common.bridge_type == 'Custom bridges'
             Common.use_default_bridges = Common.bridge_type in Common.default_bridges
 
             if Common.use_custom_bridges:
                 self.custom_frame.show()
-
             elif Common.use_default_bridges:
                 self.custom_frame.hide()
 
-            if Common.use_default_bridges:
-                Common.bridge_type = self.bridges_combo.currentText()
-
     def check_valid_custom_bridges(self):
-        bridges =  Common.custom_bridges
+        bridges = Common.custom_bridges
         return (bridges.startswith('obfs4')
                 or (('.' in bridges) and (':' in bridges)))
 
@@ -332,16 +343,18 @@ class ProxyWizardPage(QWizardPage):
         self.steps = Common.wizard_steps
 
         self.proxies = ['None',
-                                'HTTP / HTTPS',
-                                'SOCKS4',
-                                'SOCKS5']
+                        'HTTP / HTTPS',
+                        'SOCKS4',
+                        'SOCKS5']
 
         self.proxy_type = 'None'
 
+        ## TODO: This variable needs a better name.
         self.valid_proxy = QMessageBox(QMessageBox.Warning, 'Warning',
-                                    info.invalid_ip_port(), QMessageBox.Ok)
+                                       info.invalid_ip_port(), QMessageBox.Ok)
 
         self.header_frame = QFrame()
+        ## TODO: Why are we using a QGridLayout here? We could use a QVBoxLayout instead, which would be simpler.
         self.header_layout = QGridLayout(self.header_frame)
         self.title_label = QLabel()
         self.proxy_checkbox = QCheckBox()
@@ -349,8 +362,10 @@ class ProxyWizardPage(QWizardPage):
         self.header_layout.addWidget(self.proxy_checkbox, 2, 0)
 
         self.proxy_frame = QFrame()
+        ## TODO: proxy_layout doesn't need to be a grid either, it can be a VBox.
         self.proxy_layout = QGridLayout(self.proxy_frame)
 
+        ## TODO: self.label needs a better name.
         self.label = QLabel()
         self.proxy_help = QPushButton()
         self.proxytype_label = QLabel()
@@ -365,6 +380,8 @@ class ProxyWizardPage(QWizardPage):
         self.password_labal = QLabel()
         self.password_edit = QLineEdit()
 
+        ## TODO: This doesn't need to be a grid layout, HBox will work better.
+        ## That would also avoid the confusion with skipping a column below.
         self.proxy_help_layout = QGridLayout()
         self.proxy_help_layout.addWidget(self.label, 1, 0)
         self.proxy_help_layout.addWidget(self.proxy_help, 1, 3)
@@ -376,6 +393,7 @@ class ProxyWizardPage(QWizardPage):
         self.proxy_type_layout.addItem(self.spacer)
         self.proxy_layout.addLayout(self.proxy_type_layout, 2, 0)
 
+        ## TODO: This could be a QHBoxLayout.
         self.proxy_args_layout = QGridLayout()
         self.proxy_args_layout.addWidget(self.ip_label, 1, 0)
         self.proxy_args_layout.addWidget(self.ip_edit, 1, 1)
@@ -383,6 +401,7 @@ class ProxyWizardPage(QWizardPage):
         self.proxy_args_layout.addWidget(self.port_edit, 1, 3)
         self.proxy_layout.addLayout(self.proxy_args_layout, 3, 0)
 
+        ## TODO: This could be a QHBoxLayout.
         self.user_layout = QGridLayout()
         self.user_layout.addWidget(self.user_label, 1, 0)
         self.user_layout.addWidget(self.user_edit, 1, 1)
@@ -406,6 +425,8 @@ class ProxyWizardPage(QWizardPage):
         self.proxy_frame.setFrameStyle(QFrame.Panel | QFrame.Sunken)
 
         self.title_label.setText('Proxy Configuration<br>')
+        ## TODO: I'm noticing inconsistent enum references - sometimes we use the type name of the enum,
+        ## sometimes we don't. Is this necessary, or can we settle on one option or the other?
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.title_label.setFont(font_title)
 
@@ -413,6 +434,7 @@ class ProxyWizardPage(QWizardPage):
         self.proxy_checkbox.setFont(font_description_main)
 
         self.proxy_frame.hide()
+        ## TODO: I wonder if this can get into a state where the box is checked and the frame is hidden...
         self.proxy_checkbox.toggled.connect(self.show_proxy_frame)
         self.label.setText("Enter the proxy settings.")
 
@@ -422,11 +444,13 @@ class ProxyWizardPage(QWizardPage):
 
         self.proxytype_label.setText("Proxy type: ")
 
+        ## TODO: Since we have a 'None' option here, do we really need the proxy_checkbox at all?
         for proxy in self.proxies:
             self.proxy_combo.addItem(proxy)
 
         self.proxy_combo.currentIndexChanged.connect(self.proxy_option_changed)
 
+        ## TODO: Spaces for spacing is ugly, can it be avoided?
         self.ip_label.setText("Address:   ")
         self.ip_edit.setPlaceholderText('Example: 127.0.0.1')
         self.ip_edit.setText(Common.proxy_ip)
@@ -445,6 +469,7 @@ class ProxyWizardPage(QWizardPage):
 
     def proxy_option_changed(self):
         # socks4 does not require username and password
+        ## TODO: What if the proxy type is 'None'?
         if self.proxy_combo.currentText() == 'SOCKS4':
             self.user_label.setEnabled(False)
             self.user_edit.setEnabled(False)
@@ -458,20 +483,29 @@ class ProxyWizardPage(QWizardPage):
 
         Common.proxy_type = self.proxy_combo.currentText()
 
+    ## TODO: This function needs a better name. Maybe
+    ## 'show_or_hide_proxy_frame'?
     def show_proxy_frame(self):
         if self.proxy_checkbox.isChecked():
             self.proxy_frame.show()
-            Common.use_proxy =True
+            Common.use_proxy = True
         else:
             self.proxy_frame.hide()
             Common.proxy_type = 'None'
             Common.use_proxy = False
 
     def valid_ip(self, address):
+        ## TODO: Why do the import here? We could do it at the top of
+        ## the file.
+        ##
+        ## TODO: socket.gethostbyname() only supports IPv4. Whonix now
+        ## supports IPv6. Can this be changed to use socket.getaddrinfo()
+        ## instead?
         import socket
         try:
             socket.gethostbyname(address)
             return True
+        ## TODO: socket.error is now a deprecated alias of OSError.
         except socket.error:
             return False
 
@@ -486,25 +520,24 @@ class ProxyWizardPage(QWizardPage):
 
     def check_valid_proxy_settings(self):
         return (self.valid_ip(self.ip_edit.text()) and
-                     self.valid_port(self.port_edit.text()))
+                self.valid_port(self.port_edit.text()))
 
     def nextId(self):
         if not Common.use_proxy:
             return self.steps.index('torrc_page')
 
         else:
-            Common.proxy_type = self.proxy_combo.currentText()
-            Common.proxy_ip = self.ip_edit.text()
-            Common.proxy_port = self.port_edit.text()
-            Common.proxy_username = self.user_edit.text()
-            Common.proxy_password = self.password_edit.text()
-
             if  not self.check_valid_proxy_settings():
                 self.valid_proxy.setWindowModality(QtCore.Qt.WindowModal)
                 self.valid_proxy.exec_()
                 return self.steps.index('proxy_wizard_page')
 
             else:
+                Common.proxy_type = self.proxy_combo.currentText()
+                Common.proxy_ip = self.ip_edit.text()
+                Common.proxy_port = self.port_edit.text()
+                Common.proxy_username = self.user_edit.text()
+                Common.proxy_password = self.password_edit.text()
                 return self.steps.index('torrc_page')
 
 
@@ -514,15 +547,19 @@ class TorrcPage(QWizardPage):
 
         self.steps = Common.wizard_steps
 
+        ## TODO: More unnecessary parenting of widgets.
         self.title_frame = QFrame(self)
         self.title_layout = QHBoxLayout(self.title_frame)
 
         self.title_label = QLabel()
         self.title_layout.addWidget(self.title_label, Qt.AlignmentFlag.AlignLeft)
 
+        ## TODO: More unnecessary parenting of widgets.
         self.info_frame = QFrame(self)
         self.info_layout = QGridLayout(self.info_frame)
         self.status_label = QLabel()
+        ## TODO: Why is this being stored in Common? It's only used in this
+        ## object, this can be stored in self.
         Common.bridge_type_label = QLabel()
         self.proxy_type_label = QLabel()
         self.status_text = QLabel()
@@ -542,7 +579,9 @@ class TorrcPage(QWizardPage):
 
         self.torrc_frame = QFrame()
         self.torrc_layout = QVBoxLayout(self.torrc_frame)
+        ## TODO: More unnecessary parenting of widgets.
         self.torrc_text = QTextBrowser(self)
+        ## TODO: Why is a stretch factor of 2 being set here?
         self.torrc_layout.addWidget(self.torrc_text, 2)
 
         self.layout = QVBoxLayout()
@@ -596,11 +635,15 @@ class TorStatusPage(QWizardPage):
     def __init__(self):
         super(TorStatusPage, self).__init__()
         self.steps = Common.wizard_steps
+        ## TODO: This label is unused.
         self.bootstrap_text = QLabel(self)
+        ## TODO: More unnecessary parenting of widgets.
         self.text = QLabel(self)
         self.bootstrap_progress = QProgressBar(self)
 
         self.layout = QGridLayout()
+        ## TODO: One-indexed columns are weird. Also, why do we need a colspan
+        ## of 2 here?
         self.layout.addWidget(self.text, 0, 1, 1, 2)
         self.layout.addWidget(self.bootstrap_progress, 1, 1, 1, 1)
         self.setLayout(self.layout)
@@ -612,7 +655,7 @@ class TorStatusPage(QWizardPage):
 
         self.text.setFont(font_description_main)
         self.text.setWordWrap(True)
-        self.text.setAlignment(Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignTop)
+        self.text.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.text.setMinimumSize(0, 290)
 
         self.bootstrap_progress.setMinimumSize(400, 0)
@@ -655,11 +698,11 @@ class AnonConnectionWizard(QWizard):
         self.args = torrc_gen.parse_torrc()
 
         Common.bridge_type = self.args[0]
-        Common.proxy_type =self.args[1]
+        Common.proxy_type = self.args[1]
         index = self.proxy_wizard_page.proxies.index(Common.proxy_type)
         self.proxy_wizard_page.proxy_combo.setCurrentIndex(index)
         self.proxy_wizard_page.ip_edit.setText(str(self.args[2]))
-        self.proxy_wizard_page.port_edit.setText( str(self.args[3]))
+        self.proxy_wizard_page.port_edit.setText(str(self.args[3]))
         self.proxy_wizard_page.user_edit.setText(str(self.args[4]))
         self.proxy_wizard_page.password_edit.setText(str(self.args[5]))
 
@@ -677,8 +720,10 @@ class AnonConnectionWizard(QWizard):
                         lines = f.readlines()
                         for line in lines:
                             if line.startswith('Bridge'):
+                                ## TODO: Will this leave a character of leading whitespace?
                                 line = line.strip('Bridge' '\n')
                                 self.bridge_wizard_page.custom_bridges.append(line)
+                ## TODO: Superfluous, 'f' is closed by the 'with' block above.
                 f.close()
                 self.bridge_wizard_page.custom_bridges.moveCursor(QtGui.QTextCursor.Start)
 
@@ -698,6 +743,8 @@ class AnonConnectionWizard(QWizard):
         # Retrieve previous settings
         self.bridge_wizard_page.bridges_frame.setVisible(self.bridge_wizard_page.bridges_checkbox.isChecked())
 
+        ## TODO: Does this still work under Wayland, or do we need to set this
+        ## in a desktop file now?
         self.setWindowIcon(QtGui.QIcon("/usr/share/anon-connection-wizard/advancedsettings.ico"))
         self.setWindowTitle('Anon Connection Wizard')
         self.setMinimumSize(500, 420)
@@ -731,14 +778,18 @@ class AnonConnectionWizard(QWizard):
             self.bootstrap_thread.terminate()
             buttonReply = QMessageBox.warning(self, 'Tor Controller Not Constructed', 'Tor controller \
                                               cannot be constructed.')
+            ## TODO: Is it possible for buttonReply to be anything different?
+            ## Maybe we should unconditionally exit here.
             if buttonReply == QMessageBox.Ok:
                 sys.exit(1)
 
         elif bootstrap_phase == 'cookie_authentication_failed':
             self.bootstrap_thread.terminate()
+            ## TODO: Can we use QMessageBox.warning() here too?
             buttonReply = QMessageBox(QMessageBox.Warning, 'Tor Controller Authentication Failed', '''Tor allows
-                                              for authentication by reading it a cookie file, but we cannot read
-                                              that file (probably due to permissions)''', QMessageBox.Ok)
+                                      for authentication by reading it a cookie file, but we cannot read
+                                      that file (probably due to permissions)''', QMessageBox.Ok)
+            ## TODO: Same as above TODO.
             if buttonReply == QMessageBox.Ok:
                 sys.exit(1)
 
@@ -761,12 +812,16 @@ class AnonConnectionWizard(QWizard):
                 else:
                     self.torrc_page.bridge_text.setText(Common.bridge_type)
 
+                ## TODO: This will leave a dangling file handle. Use
+                ## Path.read_text(), and set an encoding explicitly, and set
+                ## up an exception handler.
                 torrc_text = open(Common.torrc_file_path).read()
                 self.torrc_page.torrc_text.setPlainText(torrc_text)
 
             if not Common.use_proxy:
                 self.torrc_page.proxy_text.setText('None Selected')
             else:
+                ## TODO: There's probably a way to make this more concise.
                 if Common.proxy_type == 'HTTP / HTTPS':
                     self.torrc_page.proxy_text.setText('HTTP(S)  {0} : {1}'.format(
                         Common.proxy_ip, Common.proxy_port))
@@ -790,6 +845,9 @@ class AnonConnectionWizard(QWizard):
                     ## clicks the connect button. This may overwrite the
                     ## previous .conf, but it does not matter.
                     cat(Common.acw_comm_file_path)
+                    ## TODO: This will leave a dangling file handle. Use
+                    ## Path.read_text(), and set an encoding explicitly, and
+                    ## set up an exception handler.
                     content = open(Common.torrc_file_path).read()
                     write_to_temp_then_move(content)
 
@@ -799,6 +857,7 @@ class AnonConnectionWizard(QWizard):
                 self.tor_status = self.tor_status_result[0]
                 self.tor_status_code = str(self.tor_status_result[1])
 
+                ## TODO: tor_already_enabled no longer seems to exist.
                 if self.tor_status == 'tor_enabled' or self.tor_status == 'tor_already_enabled':
                     self.tor_status_page.bootstrap_progress.show()
                     self.bootstrap_thread = tor_bootstrap.TorBootstrap(self)
@@ -806,15 +865,16 @@ class AnonConnectionWizard(QWizard):
                     self.bootstrap_thread.start()
 
                 elif self.tor_status == 'cannot_connect':
+                    ## TODO: Don't we want a space between the status and status code?
                     print('tor_status: ' + self.tor_status + self.tor_status_code, file=sys.stderr)
                     self.tor_status_page.bootstrap_progress.hide()
                     self.tor_status_page.text.setText('<p><b>Tor failed to (re)start.</b></p>\
                     <p>Job for tor@default.service failed because the control process \
                     exited with error code.</p>' +
-                                                      'Error Code: ' + self.tor_status_code + '\n' +
-                                                      '<p>Often, this is because of your torrc file(s) has corrupted settings.</p>' +
-                                                      '<p>See "systemctl status tor@default.service" and \
-                    "journalctl -xe" for details.</p>\
+                    'Error Code: ' + self.tor_status_code + '\n' +
+                    '<p>Often, this is because of your torrc file(s) has corrupted settings.</p>' +
+                    '<p>See "systemctl status tor@default.service" and \
+                    journalctl -xe" for details.</p>\
                     <p>You may not be able to use any network facing application for now.</p>')
 
                 else:
@@ -824,8 +884,8 @@ class AnonConnectionWizard(QWizard):
                     self.tor_status_page.bootstrap_progress.hide()
                     self.tor_status_page.text.setText('<p><b>Unexpected Exception.</b></p>\
                     <p>You may not be able to use any network facing application for now.</p>\
-                    Unexpected exception reported from tor_status module:' + self.tor_status \
-                                                      + '\n' + "Error Code:" + self.tor_status_code)
+                    Unexpected exception reported from tor_status module:' + self.tor_status + \
+                    '\n' + "Error Code:" + self.tor_status_code)
 
             else:
                 self.tor_status = tor_status.set_disabled()
@@ -860,11 +920,18 @@ class AnonConnectionWizard(QWizard):
             else:
                 args.append('')
 
+            ## TODO: Do we need to append another empty string in this
+            ## situation? Also, 'None' as a string might be a legitimate
+            ## password (or username for that matter), why not use an empty
+            ## string or the real None value here?
             if not Common.proxy_password == 'None':
                 args.append(Common.proxy_password)
+            ## TODO: Should we append an empty string in an else branch here?
+            ## That's what Tor Control Panel does.
         else:
             args.append('None')
 
+        ## TODO: Manually validate that the args passed here make sense.
         torrc_gen.gen_torrc(args)
 
     def back_button_clicked(self):
@@ -874,6 +941,7 @@ class AnonConnectionWizard(QWizard):
                 self.bootstrap_thread = False
 
                 if Common.init_tor_status == 'tor_enabled':
+                    ## TODO: Make sure 'pass' is the right action here
                     pass
                 elif Common.init_tor_status == 'tor_disabled':
                     tor_status.set_disabled()
@@ -888,6 +956,7 @@ class AnonConnectionWizard(QWizard):
     def cancel_button_clicked(self):
         if self.bootstrap_thread:
             self.bootstrap_thread.terminate()
+            ## TODO: Is this set_disabled() call right?
             tor_status.set_disabled()
 
         # recover Tor to the initial status before the starting of anon_connection_wizard

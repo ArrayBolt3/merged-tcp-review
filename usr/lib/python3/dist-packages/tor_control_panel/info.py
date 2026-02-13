@@ -66,6 +66,7 @@ If you do not know these, leave them blank and see if the connection succeeds. I
     reply.exec_()
 
 
+## TODO: Just call tcp_custom_bridges_help() to get the help string.
 def custom_bridges_help():
     reply = QtWidgets.QMessageBox(QtWidgets.QMessageBox.NoIcon, 'Custom Bridges Help',
                                   '''
@@ -85,6 +86,8 @@ https://www.riseup.net, https://mail.google.com, or https://mail.yahoo.com</p>
     reply.exec_()
 
 
+## TODO: Yahoo is no longer an acceptable email provider for this.
+## https://blog.torproject.org/new-release-bridgedb-071/
 def tcp_custom_bridges_help():
     text = '''
 <p>As an alternative to using the provided bridges, you can obtain a
@@ -100,6 +103,7 @@ https://www.riseup.net, https://mail.google.com, or https://mail.yahoo.com</p>
 <p>For assistance, visit <b>torproject.org/about/contact.html#support</b></p>
 <p>Paste the bridge list received from the Tor Project:</p>
 '''
+    ## TODO: Why did we lose strip() here?
     return text
 
 def invalid_custom_bridges():
@@ -161,6 +165,8 @@ but we cannot read that file (probably due to permissions)</p>
     return text.strip()
 
 
+## TODO: Callers expect this to return a string, not pop up a window! This is
+## therefore broken.
 def no_controller():
     reply = QtWidgets.QMessageBox(QtWidgets.QMessageBox.NoIcon, 'Tor Controller',
                                   '''<b>ERROR: Tor Controller Not Constructed</b><p>The Tor \
@@ -186,7 +192,7 @@ def newnym_text():
 <p>Use a fresh Tor route for <b>new</b> connections. This asks Tor to build new circuits, \
 so future connections might take a different path (and might use a different Tor exit relay).</p> \
 <p>Technically, this sends signal NEWNYM to Tor. For more informaton, see \
-<a href="https://www.whonix.org/wiki/Stream_Isolation/Easy">Stream Isolation: Easy<a/>
+<a href="https://www.whonix.org/wiki/Stream_Isolation/Easy">Stream Isolation: Easy</a>
 '''
     return text.strip()
 
@@ -212,6 +218,7 @@ def torrc_text():
 '''
     return text.strip()
 
+## TODO: Missing </p> tag, but where should it go?
 def set_disabled():
     text = '''
 <p><b>Tor is disabled.</b></p>\

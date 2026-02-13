@@ -18,11 +18,13 @@ def repair_torrc():
 
     try:
         command = ['leaprun', 'tor-config-sane']
+        ## TODO: If we're not going to use the output, we probably should not capture it.
         p = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         stdout, stderr = p.communicate()
         if not p.returncode == 0:
             print("ERROR: leaprun tor-config-sane Exit Code:", p.returncode)
     except Exception as e:
+        ## TODO: Print out the full exception backtrace here.
         error_msg = "tor-config-sane unexpected error: " + str(e)
         print(error_msg)
 

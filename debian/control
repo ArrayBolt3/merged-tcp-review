@@ -22,6 +22,7 @@ Depends: helper-scripts,
          python3-ipy,
          python3-pyqt5,
          python3-stem,
+         python3-yaml,
          qtwayland5,
          ${misc:Depends}
 Recommends: obfs4proxy, tor

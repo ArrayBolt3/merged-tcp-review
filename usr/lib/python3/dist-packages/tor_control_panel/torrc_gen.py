@@ -24,6 +24,7 @@ bridges_command = ['ClientTransportPlugin obfs4 exec /usr/bin/obfs4proxy\n',
                    'ClientTransportPlugin snowflake exec /usr/bin/snowflake-client\n',
                    'ClientTransportPlugin meek_lite exec /usr/bin/obfs4proxy\n']
 
+## TODO: Can we rename this to "bridge_types"?
 bridges_type = ['obfs4',
                 'snowflake',
                 'meek',
@@ -46,6 +47,7 @@ def torrc_path():
     return torrc_file_path
 
 
+## TODO: Function could use a better name.
 def user_path():
     return torrc_user_file_path
 
@@ -53,12 +55,13 @@ def user_path():
 def gen_torrc(args):
     bridge_type = str(args[0]) if len(args) > 0 else 'None'
     print(f"DEBUG bridge_type from gen_torrc : {bridge_type} ")
-    custom_bridges = str(args[1])  if len(args) > 1 else 'error-unknown-bridge-type'
-    print(f"DEBUG custom_bridges frpmgentorrc : {custom_bridges}")
-    proxy_type = str(args[2])  if len(args) > 2 else 'None'
+    custom_bridges = str(args[1]) if len(args) > 1 else 'error-unknown-bridge-type'
+    print(f"DEBUG custom_bridges from gen_torrc : {custom_bridges}")
+    proxy_type = str(args[2]) if len(args) > 2 else 'None'
 
     torrc_content = ['%s# %s\n' % (info.torrc_text(), torrc_user_file_path), 'DisableNetwork 0\n']
 
+    ## TODO: Prefer "a != b" over "not a == b".
     if not bridge_type == 'None':
         if bridge_type in bridges_type:
             torrc_content.append(command_useBridges)
@@ -68,10 +71,14 @@ def gen_torrc(args):
                 if bridge.strip():
                     torrc_content.append('{0}\n'.format(bridge))
     else:
+        ## TODO: This does nothing because we aren't joining the elements of
+        ## torrc_content with newlines.
         torrc_content.append('')
 
     if not custom_bridges == 'None':
+        ## TODO: We just printed this debugging info above.
         print(f"DEBUG custom bridges / {custom_bridges}")
+        ## TODO: Explicitly split on spaces?
         bridge = str(custom_bridges.split()[0]) #.lower()
         torrc_content.append('# Custom briges are used\n')
         torrc_content.append(command_useBridges)
@@ -81,6 +88,7 @@ def gen_torrc(args):
             if bridge.strip():
                 torrc_content.append('Bridge {0}\n'.format(bridge))
     else:
+        ## TODO: This is a no-op.
         torrc_content.append('')
 
     # Required for meek and snowflake only.
@@ -106,18 +114,24 @@ def gen_torrc(args):
                     if proxy_password:
                         torrc_content.append('{0} {1}\n'.format(proxy_auth[2], proxy_password))
     else:
+        ## TODO: This is a no-op.
         torrc_content.append('')
 
     final_torrc_content = ''.join(torrc_content)
     write_to_temp_then_move(final_torrc_content)
 
 
+## TODO: This routine needs to strictly validate the data it reads, otherwise
+## we risk bugs if someone messes up the file manually.
 def parse_torrc():
     ## Make sure Torrc exists.
     command = 'leaprun tor-config-sane'
     call(command, shell=True)
 
     if os.path.exists(torrc_file_path):
+        ## TODO: Leaves a dangling file handle, doesn't handle exceptions,
+        ## doesn't specify encoding, reads the entire content of the file
+        ## multiple times, can be tricked by strings within comments. Fix.
         use_bridge = 'UseBridges' in open(torrc_file_path).read()
         use_custom_bridges = '# Custom briges are used' in open(torrc_file_path).read()
         use_proxy = 'Proxy' in open(torrc_file_path).read()
@@ -125,8 +139,12 @@ def parse_torrc():
         bridge_type = ''
 
         if use_bridge:
+            ## TODO: Handle exceptions, specify encoding, also this is now the
+            ## fourth time we're reading this file's contents
             with open(torrc_file_path, 'r') as f:
                 for line in f:
+                    ## TODO: A comment might start with spaces before the #
+                    ## symbol.
                     if line.startswith('#'):
                         continue
 
@@ -137,16 +155,24 @@ def parse_torrc():
                             line[1] = 'meek'
                         bridge_type = line[1]
 
+                    ## TODO: Inefficient, we could skip this loop entirely if
+                    ## custom bridges are in use.
                     if use_custom_bridges:
                         bridge_type = 'Custom bridges'
+            ## TODO: It's possible for bridge_type to be an empty string at
+            ## the end of the loop.
         else:
             bridge_type = 'None'
 
         if use_proxy:
             auth_check = False
             proxy_type = proxy_ip = proxy_port = proxy_username = proxy_password = ''
+            ## TODO: Specify encoding, and we're now up to reading the file
+            ## five times
             with open(torrc_file_path, 'r') as f:
                 for line in f:
+                    ## TODO: Doesn't skip comment lines! Also, we probably
+                    ## need to handle inline comments.
                     line = line.strip()
                     if not line:
                         continue
@@ -162,6 +188,10 @@ def parse_torrc():
                         if ':' in value:
                             ip_port = value.split(':', 1)
                             proxy_ip = ip_port[0]
+                            ## TODO: The 'if len...' bit here is redundant;
+                            ## if ':' exists in the string, it will split into
+                            ## at least two values, even if they're both empty
+                            ## strings.
                             proxy_port = ip_port[1] if len(ip_port) > 1 else ''
                         continue
 
@@ -170,6 +200,7 @@ def parse_torrc():
                         if ':' in value:
                             user_pass = value.split(':', 1)
                             proxy_username = user_pass[0]
+                            ## TODO: Redundant 'if len...'.
                             proxy_password = user_pass[1] if len(user_pass) > 1 else ''
                         continue
 
@@ -184,10 +215,13 @@ def parse_torrc():
                         continue
 
             if not auth_check:
+                ## TODO: These are already set to empty strings above.
                 proxy_username = ''
                 proxy_password = ''
 
         else:
+            ## TODO: We could initialize all of these to these values at the
+            ## beginning and avoid the need for an else block.
             proxy_type = 'None'
             proxy_ip = ''
             proxy_port = ''

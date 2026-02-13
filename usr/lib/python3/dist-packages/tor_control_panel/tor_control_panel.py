@@ -54,6 +54,9 @@ class TorControlPanel(QDialog):
         self.tor_running_path = '/run/tor/tor.pid'
         self.torrc_file_path =  '/usr/local/etc/torrc.d/40_tor_control_panel.conf'
 
+        ## TODO: There is no advantage and some disadvantages to having these
+        ## be in a list. Break them into three separate variables so that we
+        ## can use meaningful names in comparisons later on.
         self.button_name = ['systemd &journal', 'Tor &log', '&torrc']
 
         self.journal_command = ['leaprun',
@@ -75,6 +78,8 @@ class TorControlPanel(QDialog):
                         'SOCKS4',
                         'SOCKS5']
 
+        ## TODO: Try to get rid of use_custom_bridges, see
+        ## anon_connection_wizard.py
         self.use_default_bridges = False
         self.use_custom_bridges = False
         self.use_proxy = False
@@ -92,14 +97,25 @@ class TorControlPanel(QDialog):
 
         # Has to be declared here to make the messagebox modal.
         # See lines 502 and 624.
+        ## TODO: Except it's not lines 502 and 624 anymore because of comment
+        ## additions. Point to subroutines instead.
+        ##
+        ## TODO: This variable needs a better name.
         self.valid_custom_bridges = QMessageBox(QMessageBox.Warning, 'Warning',
                                                     info.invalid_custom_bridges(), QMessageBox.Ok)
 
+        ## TODO: This variable needs a better name.
         self.valid_proxy = QMessageBox(QMessageBox.Warning, 'Warning',
                                     info.invalid_ip_port(), QMessageBox.Ok)
 
         self.bootstrap_done = True
 
+        ## TODO: Need names more descriptive than tab[0-9]+.
+        ##
+        ## TODO: The UI building here is messy and hard to follow. It should
+        ## be refactored so that the UI is built in a methodical way the user
+        ## can picture in their mind while reading the code, if at all
+        ## possible.
         self.tabs = QTabWidget()
         self.tab1 = QWidget()
         self.tab2 = QWidget()
@@ -109,30 +125,34 @@ class TorControlPanel(QDialog):
         self.quit_button = QPushButton(self.exit_icon, ' Exit')
         self.quit_button.clicked.connect(self.quit)
 
+        ## TODO: The button_box here is unused.
         self.button_box = QFrame()
         self.button_layout.addWidget(self.quit_button)
         self.button_layout.setAlignment(Qt.AlignRight)
 
-        self.layout = QtWidgets.QVBoxLayout()
+        self.layout = QVBoxLayout()
         self.layout.addWidget(self.tabs)
         self.layout.addLayout(self.button_layout)
         self.setLayout(self.layout)
 
         self.tab1_layout = QVBoxLayout(self.tab1)
         self.info_frame = QFrame()
+        ## TODO: Rename this to self.info_layout.
         self.frame_layout = QGridLayout(self.info_frame)
         self.frame_layout.setAlignment(Qt.AlignTop)
 
         self.status = QPushButton()
         self.status.setEnabled(False)
+        ## TODO: More unnecessary one-indexing of rows.
         self.frame_layout.addWidget(self.status, 1, 0, 1, 1)
         self.tor_message_browser = QTextBrowser()
         self.frame_layout.addWidget(self.tor_message_browser, 1, 1, 2, 1)
-        self.bootstrap_progress = QtWidgets.QProgressBar()
+        self.bootstrap_progress = QProgressBar()
         self.frame_layout.addWidget(self.bootstrap_progress, 2, 1, 1, 1)
 
         self.user_frame = QFrame()
         self.user_layout = QHBoxLayout(self.user_frame)
+        ## TODO: Rename this to config_group_box or similar.
         self.config_frame = QGroupBox()
 
         self.bridges_label = QLabel()
@@ -141,11 +161,15 @@ class TorControlPanel(QDialog):
         for bridge in self.bridges:
             self.bridges_combo.addItem(bridge)
         self.bridges_combo.insertSeparator(1)
+        ## TODO: Is 7 really the right index here? Shouldn't it be 6, assuming
+        ## zero-indexing?
         self.bridges_combo.insertSeparator(7)
         self.bridges_combo.addItem('Disable network')
         self.bridge_info_button = QPushButton(self.info_icon, '')
         self.bridge_info_button.clicked.connect(info.show_help_censorship)
 
+        ## TODO: We have multiple labels related to proxies, proxy_label is
+        ## not a descriptive enough name.
         self.proxy_label = QLabel()
         self.proxy_type = QLabel()
         self.proxy_combo = QComboBox()
@@ -158,12 +182,19 @@ class TorControlPanel(QDialog):
         self.proxy_info_button = QPushButton(self.info_icon, '')
         self.proxy_info_button.clicked.connect(info.show_proxy_help)
 
+        ## TODO: This widget needs a better name; it is not the layout for
+        ## the config_frame (which is itself incorrectly named), it's a layout
+        ## within another layout. This should probably be called something like
+        ## bridge_proxy_select_layout.
         self.config_frame_layout = QGridLayout()
+        ## TODO: One-indexing of rows again.
         self.config_frame_layout.addWidget(self.bridges_label, 1, 0)
+        ## TODO: Why are two widgets being put in the same cell?
         self.config_frame_layout.addWidget(self.bridge_type, 1, 1)
         self.config_frame_layout.addWidget(self.bridges_combo, 1, 1)
         self.config_frame_layout.addWidget(self.bridge_info_button, 1, 2)
         self.config_frame_layout.addWidget(self.proxy_label, 2, 0)
+        ## TODO: Two widgets in the same cell again.
         self.config_frame_layout.addWidget(self.proxy_type, 2, 1)
         self.config_frame_layout.addWidget(self.proxy_combo, 2, 1)
         self.config_frame_layout.addWidget(self.proxy_info_button, 2, 2)
@@ -184,6 +215,7 @@ class TorControlPanel(QDialog):
         self.prev_button.clicked.connect(self.exit_configuration)
 
         self.proxy_settings_layout = QGridLayout()  #(self.proxy_frame)
+        ## TODO: One-indexing of rows again.
         self.proxy_settings_layout.addWidget(self.proxy_ip_label, 1, 0)
         self.proxy_settings_layout.addWidget(self.proxy_ip_edit, 1, 1)
         self.proxy_settings_layout.addWidget(self.proxy_port_label, 1, 2)
@@ -202,10 +234,14 @@ class TorControlPanel(QDialog):
         self.user_layout.addWidget(self.config_frame)
 
         self.control_box = QGroupBox()
+        ## TODO: restart_button, stop_button, and configure_button aren't
+        ## being placed in a layout! They should be added to a layout that is
+        ## attached to control_box, not made direct children in this way.
         self.restart_button = QPushButton(self.restart_icon, ' Restart Tor',
                                           self.control_box)
         self.stop_button = QPushButton(self.stop_icon, ' Stop Tor',
                                        self.control_box)
+        ## TODO: Redundant connection.
         self.stop_button.clicked.connect(self.stop_tor)
         self.configure_button = QPushButton(self.tool_icon, ' Configure',
                                             self.control_box)
@@ -221,10 +257,12 @@ class TorControlPanel(QDialog):
 
         self.tab2_layout = QVBoxLayout(self.tab2)
         self.view_layout = QHBoxLayout()
+        ## TODO: We end up changing the alignment to Qt.AlignTop below.
         self.view_layout.setAlignment(Qt.AlignBottom)
 
         self.view_frame = QFrame()
         self.view_frame.setMinimumHeight(70)
+        ## TODO: Don't directly parent a widget this way, use a layout
         self.files_box = QGroupBox(self.view_frame)
         self.refresh_button = QPushButton(self.refresh_icon, ' Refresh')
         self.view_layout.setAlignment(Qt.AlignTop)
@@ -232,9 +270,14 @@ class TorControlPanel(QDialog):
         self.view_layout.addWidget(self.refresh_button)
 
         self.files_box_layout = QGridLayout(self.files_box)
+        ## TODO: Unnecessary widget parenting.
         self.torrc_button = QRadioButton(self.files_box)
         self.log_button = QRadioButton(self.files_box)
         self.journal_button = QRadioButton(self.files_box)
+        ## TODO: One-indexing of rows.
+        ##
+        ## We can't use a QHBoxLayout here because we later use
+        ## setVerticalSpacing and setHorizontalSpacing functions.
         self.files_box_layout.addWidget(self.torrc_button, 1, 0)
         self.files_box_layout.addWidget(self.log_button, 1, 1)
         self.files_box_layout.addWidget(self.journal_button, 2, 1)
@@ -250,14 +293,23 @@ class TorControlPanel(QDialog):
         self.tab2_layout.addLayout(self.view_layout)
         self.tab2_layout.addWidget(self.file_browser)
 
+        ## TODO: Put this into tab1_layout, putting it directly in the tab
+        ## is bad.
         self.custom_bridges_frame = QFrame(self.tab1)
         self.custom_bridges_layout = QVBoxLayout(self.custom_bridges_frame)
+        ## TODO: Unnecessary widget parenting.
         self.custom_bridges_help = QLabel(self.custom_bridges_frame)
-        self.custom_bridges = QtWidgets.QTextEdit(self.custom_bridges_frame)
+        self.custom_bridges = QTextEdit(self.custom_bridges_frame)
         self.custom_bridges_layout.addWidget(self.custom_bridges_help)
         self.custom_bridges_layout.addWidget(self.custom_bridges)
         self.custom_bridges.setLineWrapMode(QTextEdit.NoWrap)
 
+        ## TODO: These widgets need better names; they are widgets for
+        ## managing custom bridges, not custom widgets.
+        ##
+        ## TODO: Dangerous layout parenting; this layout gets put into
+        ## custom_bridges_layout later, but it's assigned directly to
+        ## custom_bridges_frame before that!
         self.custom_buttons = QHBoxLayout(self.custom_bridges_frame)
         self.custom_cancel_button = QPushButton(QtGui.QIcon(
             self.back_icon), 'Cancel', self.custom_bridges_frame)
@@ -272,7 +324,7 @@ class TorControlPanel(QDialog):
 
         self.tab1_layout.addWidget(self.custom_bridges_frame)
 
-        self.utils_layout = QtWidgets.QVBoxLayout(self.tab3)
+        self.utils_layout = QVBoxLayout(self.tab3)
 
         self.onioncircuits_box = QFrame()
         self.onions_layout = QVBoxLayout(self.onioncircuits_box)
@@ -290,6 +342,7 @@ class TorControlPanel(QDialog):
         self.newnym_label = QLabel()
         self.newnym_layout.addWidget(self.newnym_button)
         self.newnym_layout.addWidget(self.newnym_label)
+        ## TODO: Why do we need dummy frames?
         self.dummy1 = QFrame()
         self.dummy2 = QFrame()
 
@@ -304,6 +357,8 @@ class TorControlPanel(QDialog):
         self.setup_ui()
 
     def setup_ui(self):
+        ## TODO: Tab name changes will hopefully fix these looking
+        ## out-of-order.
         self.tabs.addTab(self.tab1, 'Control')
         self.tabs.addTab(self.tab3, 'Utilities')
         self.tabs.addTab(self.tab2, 'Logs')
@@ -312,7 +367,7 @@ class TorControlPanel(QDialog):
 
         self.status.setText('Tor status')
 
-        self.tor_message_browser.setFrameShape(QtWidgets.QFrame.NoFrame)
+        self.tor_message_browser.setFrameShape(QFrame.NoFrame)
         self.tor_message_browser.setMinimumHeight(24)
         self.tor_message_browser.setStyleSheet('background-color:rgba(0, 0, 0, 0)')
 
@@ -382,12 +437,15 @@ class TorControlPanel(QDialog):
         self.control_box.setTitle('Control')
         self.restart_button.setIconSize(QtCore.QSize(28, 28))
         self.restart_button.setFlat(True)
+        ## TODO: Manual widget placement is dangerous, use layouts instead
         self.restart_button.setGeometry(QtCore.QRect(10, 28, 113, 32))
         self.stop_button.setIconSize(QtCore.QSize(28, 28))
         self.stop_button.setFlat(True)
+        ## TODO: Manual widget placement is dangerous, use layouts instead
         self.stop_button.setGeometry(QtCore.QRect(10, 70, 96, 32))
         self.configure_button.setIconSize(QtCore.QSize(28, 28))
         self.configure_button.setFlat(True)
+        ## TODO: Manual widget placement is dangerous, use layouts instead
         self.configure_button.setGeometry(QtCore.QRect(10, 110, 102, 32))
         self.configure_button.setDefault(True)
 
@@ -414,6 +472,7 @@ class TorControlPanel(QDialog):
         self.files_box_layout.setVerticalSpacing(0)
         self.files_box_layout.setHorizontalSpacing(20)
         self.files_box_layout.setContentsMargins(6, 0, 6, 0)
+        ## TODO: Spaces for spacing is bad. Font changes can mess this up.
         self.files_box.setTitle('  Files            Logs')
         self.torrc_button.setText('&torrc')
         self.log_button.setText('Tor &log')
@@ -424,14 +483,20 @@ class TorControlPanel(QDialog):
         self.refresh_button.setFlat(True)
 
     def newnym(self):
+        ## TODO: Generally better to do imports at the start of the file.
         from stem import Signal
         from stem.control import Controller
         with Controller.from_socket_file('/run/tor/control') as controller:
             controller.authenticate()
             controller.signal(Signal.NEWNYM)
+            ## TODO: Do we know that Tor has fully processed the NEWNYM signal
+            ## at this point? Do we risk reusing the same circuits after a
+            ## restart? Does restarting already trigger the use of new
+            ## circuits and so sending NEWNYM is unnecessary?
             self.restart_tor()
 
     def onioncircuits(self):
+        ## TODO: Why not use Popen here to avoid using the shell?
         command = 'onioncircuits &'
         call(command, shell=True)
 
@@ -441,6 +506,8 @@ class TorControlPanel(QDialog):
         self.bootstrap_done = False
 
         if bootstrap_percent == 100:
+            ## TODO: Set the message unconditionally above rather than setting
+            ## it in both branches.
             self.message = bootstrap_phase
             self.bootstrap_progress.hide()
             self.restart_button.setEnabled(True)
@@ -463,16 +530,23 @@ class TorControlPanel(QDialog):
             self.refresh_status()
 
         elif bootstrap_phase == 'socket_error':
+            ## TODO: Do we need to check if we have a bootstrap thread
+            ## here too?
             self.bootstrap_thread.terminate()
             self.message = info.socket_error()
             self.bootstrap_progress.hide()
+            ## TODO: What does enabling the control box do? Does this enable
+            ## all child buttons?
             self.control_box.setEnabled(True)
             self.refresh_status()
 
         elif bootstrap_phase == 'cookie_authentication_failed':
+            ## TODO: Do we need to check if we have a bootstrap thread
+            ## here too?
             self.bootstrap_thread.terminate()
             self.message = info.cookie_error()
             self.bootstrap_progress.hide()
+            ## TODO: Control box enabling?
             self.control_box.setEnabled(True)
             self.refresh_status()
 
@@ -481,6 +555,8 @@ class TorControlPanel(QDialog):
         self.bootstrap_thread.signal.connect(self.update_bootstrap)
         self.bootstrap_thread.start()
 
+    ## TODO: Slightly weird to be showing some UI elements in a function that
+    ## does hiding. Rename the function?
     def hide_custom_bridges(self):
         self.status.show()
         self.tor_message_browser.show()
@@ -488,12 +564,16 @@ class TorControlPanel(QDialog):
         self.custom_bridges_frame.hide()
         self.exit_configuration()
 
+    ## TODO: This function is similar to one from Anon Connection Wizard. Can
+    ## it be deduplicated?
     def check_valid_custom_bridges(self):
         bridges = self.custom_bridges.toPlainText()
         return (bridges.startswith('obfs4')
                 or (('.' in bridges) and (':' in bridges)))
 
     def accept_custom_bridges(self):
+        ## TODO: Flip this check around so that we check for the positive case
+        ## (bridges are valid) first, then check the negative case.
         if not self.check_valid_custom_bridges():
              self.valid_custom_bridges.setWindowModality(QtCore.Qt.WindowModal)
              self.valid_custom_bridges.exec_()
@@ -503,6 +583,8 @@ class TorControlPanel(QDialog):
             self.hide_custom_bridges()
             self.set_torrc()
 
+    ## TODO: This function is very similar to one from Anon Connection Wizard
+    ## and has similar limitations. Fix and deduplicate.
     def valid_ip(self, address):
         import socket
         try:
@@ -511,6 +593,8 @@ class TorControlPanel(QDialog):
         except socket.error:
             return False
 
+    ## TODO: This function is similar to one from Anon Connection Wizard,
+    ## deduplicate.
     def valid_port(self, port):
         try:
             if 1 <= int(port) <= 65535:
@@ -524,6 +608,8 @@ class TorControlPanel(QDialog):
         return (self.valid_ip(self.proxy_ip_edit.text()) and
                 self.valid_port(self.proxy_port_edit.text()))
 
+    ## TODO: Rename this function, it sometimes hides the widgets it claims
+    ## to show.
     def proxy_settings_show(self, proxy):
         if proxy == 'None':
             self.proxy_ip_label.hide()
@@ -534,6 +620,7 @@ class TorControlPanel(QDialog):
             self.proxy_user_edit.hide()
             self.proxy_pwd_label.hide()
             self.proxy_pwd_edit.hide()
+        ## TODO: This elif is exactly the same as an else.
         elif not proxy == 'None':
             self.proxy_ip_label.show()
             self.proxy_ip_edit.show()
@@ -543,13 +630,21 @@ class TorControlPanel(QDialog):
             self.proxy_user_edit.show()
             self.proxy_pwd_label.show()
             self.proxy_pwd_edit.show()
+            ## TODO: This needs some parentheses, since it's unclear how the
+            ## logic is split up.
+            ##
+            ## TODO: Looking at the text in a button does technically work but
+            ## feels like a kludge.
             enable_auth = not proxy == 'SOCKS4' and 'Accept' in \
                           self.configure_button.text()
             self.proxy_user_edit.setEnabled(enable_auth)
             self.proxy_pwd_edit.setEnabled(enable_auth)
 
     def configure(self):
+        ## TODO: Looking at the text in a button does technically work but
+        ## feels like a kludge.
         if 'Configure' in self.configure_button.text():
+            ## TODO: Is all this space necessary? Can we get rid of it?
             self.configure_button.setText(' Accept    ')
             self.configure_button.setIcon(self.accept_icon)
             self.restart_button.setEnabled(False)
@@ -560,6 +655,8 @@ class TorControlPanel(QDialog):
             self.proxy_port_edit.setEnabled(True)
             self.proxy_user_edit.setEnabled(True)
             self.proxy_pwd_edit.setEnabled(True)
+            ## TODO: We change proxy_combo's index and call
+            ## proxy_settings_show again later, can we drop this call?
             self.proxy_settings_show(self.proxy_combo.currentText())
             self.bridge_info_button.show()
             self.proxy_info_button.show()
@@ -586,7 +683,13 @@ class TorControlPanel(QDialog):
                 self.user_frame.hide()
 
                 ## Retrieve custom bridges
+                ## TODO: Catch exceptions here!
+                ##
+                ## TODO: This code is mostly a copy from Anon Connection
+                ## Wizard and has the same issues as the corresponding code.
+                ## Fix and deduplicate.
                 if os.path.exists(self.torrc_file_path):
+                    ## TODO: Specify an encoding explicitly.
                     with open(self.torrc_file_path, 'r') as f:
                         if '# Custom' in f.read():
                             self.custom_bridges.clear()
@@ -627,9 +730,11 @@ class TorControlPanel(QDialog):
             if not tor_is_enabled:
                 self.refresh(True)
                 self.restart_button.setEnabled(False)
-            if not self.use_custom_bridges and tor_is_enabled :
+            if not self.use_custom_bridges and tor_is_enabled:
                 self.set_torrc()
 
+    ## TODO: This function is very similar to Anon Connection Wizard's
+    ## 'write_torrc' and has some of the same issues. Fix and deduplicate.
     def set_torrc(self):
         args = []
 
@@ -658,11 +763,13 @@ class TorControlPanel(QDialog):
         else:
             args.append('None')
 
+        ## TODO: Manually validate that the args passed here make sense.
         torrc_gen.gen_torrc(args)
         self.restart_tor()
         self.exit_configuration()
 
     def exit_configuration(self):
+        ## TODO: Can we get rid of excess space here?
         self.configure_button.setText(' Configure')
         self.configure_button.setIcon(self.tool_icon)
         self.prev_button.hide()
@@ -697,11 +804,26 @@ class TorControlPanel(QDialog):
                 # warnings and errors, write to file for text browser.
                 elif button.text() == self.button_name[1]:
                     if os.path.exists(self.tor_log):
+                        ## TODO: Use the subprocess module for this and
+                        ## explicitly specify an encoding. Also, use an
+                        ## f-string here and everywhere else that we're using
+                        ## '%' syntax.
                         lines = os.popen('tail -n 3000 %s' % self.tor_log).read()
                         lines = lines.split('\n')
+                        ## TODO: Using a file fr this is wasteful. There are
+                        ## in-memory streams in Python, but I think we could
+                        ## just append to a string and get acceptable results.
                         with open(self.tor_log_html, 'w') as fw:
                             for line in lines:
+                                ## TODO: Why do we append this newline only to
+                                ## replace it later? We could append the
+                                ## desired terminator later on instead.
                                 line = line + '\n'
+                                ## TODO: Is the detailed timestamp enough
+                                ## clutter that we really need to do this?
+                                ## Also, a regex replace should not be used
+                                ## for this, it's prone to replacing more than
+                                ## it should.
                                 line = re.sub(line[12:19], '...', line)
                                 line = line.replace('[warn]', self.warn_style)
                                 line = line.replace('[error]', self.error_style)
@@ -718,6 +840,8 @@ class TorControlPanel(QDialog):
                         text = 'Something is wrong: directory /run/tor does not exists. Try to restart Tor.'
 
                 elif button.text() == self.button_name[2]:
+                    ## TODO: Use Path.read_text() here, and specify an
+                    ## encoding.
                     with open(torrc_gen.torrc_path()) as f:
                         text = f.read()
 
@@ -742,6 +866,8 @@ class TorControlPanel(QDialog):
             self.use_proxy = True
             index = self.proxy_combo.findText(args[1])
             self.proxy_combo.setCurrentIndex(index)
+            ## TODO: Redundant if statement, we already know args[1] !=
+            ## 'None'.
             if not args[1] == 'None':
                 self.proxy_ip_edit.setText(args[2])
                 self.proxy_port_edit.setText(args[3])
@@ -764,6 +890,8 @@ class TorControlPanel(QDialog):
                 self.start_bootstrap()
 
         else:
+            ## TODO: Refactor the logic here, it's redundant in areas and hard
+            ## to follow.
             if not tor_is_running:
                 self.tor_status = 'stopped'
                 tor_state = False
@@ -784,8 +912,8 @@ class TorControlPanel(QDialog):
                     self.bridges_combo.removeItem(8)
                     self.bridges_combo.addItem('Enable network')
 
-            self.message = self.tor_message[self.tor_status_list.index
-            (self.tor_status)]
+            self.message = self.tor_message[self.tor_status_list.index(
+                self.tor_status)]
 
         self.newnym_button.setEnabled(tor_state)
 
